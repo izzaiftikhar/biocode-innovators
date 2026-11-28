@@ -43,6 +43,7 @@ type Props = {
   moduleId: string;
   youtubeId: string;
   onEnded?: () => void;
+  trackProgress?: boolean;
 };
 
 type SavedProgressResponse = {
@@ -117,6 +118,7 @@ export default function LecturePlayer({
   moduleId,
   youtubeId,
   onEnded,
+  trackProgress = true,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -137,18 +139,26 @@ export default function LecturePlayer({
     let reportTimer: ReturnType<typeof setInterval> | undefined;
     let timerInterval: ReturnType<typeof setInterval> | undefined;
 
-    // Every report is placed behind the previous one.
-    // This prevents overlapping requests and out-of-order baselines.
+    // Keep progress reports in order to avoid overlapping requests.
     let reportQueue: Promise<void> = Promise.resolve();
 
     let lastPlayingReportAt = 0;
     let finalReportStarted = false;
+
+    endedRef.current = false;
+    playingRef.current = false;
+    setIsPlaying(false);
+    setError("");
 
     function queueReport(
       positionSeconds: number,
       durationSeconds: number,
       playing: boolean,
     ): Promise<void> {
+      if (!trackProgress) {
+        return Promise.resolve();
+      }
+
       const safePosition = Math.max(
         0,
         Math.floor(positionSeconds),
@@ -207,7 +217,10 @@ export default function LecturePlayer({
           setError("");
         })
         .catch((requestError) => {
-          console.error("Lecture progress report failed:", requestError);
+          console.error(
+            "Lecture progress report failed:",
+            requestError,
+          );
 
           if (!cancelled) {
             setError(
@@ -223,6 +236,10 @@ export default function LecturePlayer({
       player: YTPlayer,
       playing: boolean,
     ): Promise<void> {
+      if (!trackProgress) {
+        return Promise.resolve();
+      }
+
       const position = player.getCurrentTime();
       const duration = player.getDuration();
 
@@ -241,45 +258,52 @@ export default function LecturePlayer({
       let resumePositionSeconds = 0;
 
       try {
-        const response = await fetch(
-          `/api/course-progress/watch?moduleId=${encodeURIComponent(
-            moduleId,
-          )}`,
-        );
-
-        const result = (await response
-          .json()
-          .catch(() => null)) as SavedProgressResponse | null;
-
-        if (cancelled) return;
-
-        if (!response.ok) {
-          setError(
-            result?.error ||
-              "Could not load your saved lecture progress.",
+        // Load saved progress only for users whose progress is tracked.
+        if (trackProgress) {
+          const response = await fetch(
+            `/api/course-progress/watch?moduleId=${encodeURIComponent(
+              moduleId,
+            )}`,
           );
-        } else if (
-          result &&
-          typeof result.watchedSeconds === "number"
-        ) {
-          setSavedWatchSeconds(Math.max(0, result.watchedSeconds));
 
-          resumePositionSeconds =
-            typeof result.lastPositionSeconds === "number" &&
-            Number.isFinite(result.lastPositionSeconds)
-              ? Math.max(0, result.lastPositionSeconds)
-              : 0;
+          const result = (await response
+            .json()
+            .catch(() => null)) as SavedProgressResponse | null;
 
-          if (
-            typeof result.durationSeconds === "number" &&
-            Number.isFinite(result.durationSeconds)
-          ) {
-            setVideoDuration(
-              Math.max(0, result.durationSeconds),
+          if (cancelled) return;
+
+          if (!response.ok) {
+            setError(
+              result?.error ||
+                "Could not load your saved lecture progress.",
             );
+          } else if (
+            result &&
+            typeof result.watchedSeconds === "number"
+          ) {
+            setSavedWatchSeconds(
+              Math.max(0, result.watchedSeconds),
+            );
+
+            resumePositionSeconds =
+              typeof result.lastPositionSeconds === "number" &&
+              Number.isFinite(result.lastPositionSeconds)
+                ? Math.max(0, result.lastPositionSeconds)
+                : 0;
+
+            if (
+              typeof result.durationSeconds === "number" &&
+              Number.isFinite(result.durationSeconds)
+            ) {
+              setVideoDuration(
+                Math.max(0, result.durationSeconds),
+              );
+            }
           }
         }
 
+        // The YouTube player must initialize for everyone,
+        // including public visitors with tracking disabled.
         await loadYouTubeApi();
 
         if (
@@ -308,6 +332,7 @@ export default function LecturePlayer({
                   setVideoDuration(Math.floor(duration));
 
                   if (
+                    trackProgress &&
                     resumePositionSeconds > 0 &&
                     resumePositionSeconds < duration - 1
                   ) {
@@ -318,8 +343,11 @@ export default function LecturePlayer({
                   }
                 }
 
-                // Establish a server baseline after the initial
-                // position has been restored. This earns no credit.
+                // Timers and progress reports are only for enrolled
+                // students whose progress tracking is enabled.
+                if (!trackProgress) return;
+
+                // Establish the server baseline without earning credit.
                 void reportCurrentPosition(event.target, false);
 
                 reportTimer = setInterval(() => {
@@ -328,17 +356,20 @@ export default function LecturePlayer({
                   if (!activePlayer || cancelled) return;
 
                   const position = activePlayer.getCurrentTime();
-                  const duration = activePlayer.getDuration();
+                  const currentDuration =
+                    activePlayer.getDuration();
 
                   if (
                     !Number.isFinite(position) ||
-                    !Number.isFinite(duration) ||
-                    duration <= 0
+                    !Number.isFinite(currentDuration) ||
+                    currentDuration <= 0
                   ) {
                     return;
                   }
 
-                  setVideoDuration(Math.floor(duration));
+                  setVideoDuration(
+                    Math.floor(currentDuration),
+                  );
 
                   if (
                     playingRef.current &&
@@ -347,8 +378,6 @@ export default function LecturePlayer({
                   ) {
                     lastPlayingReportAt = Date.now();
 
-                    // Do not change a local position baseline here.
-                    // The server decides whether the report is valid.
                     void reportCurrentPosition(
                       activePlayer,
                       true,
@@ -358,7 +387,9 @@ export default function LecturePlayer({
 
                 timerInterval = setInterval(() => {
                   if (playingRef.current && !cancelled) {
-                    setElapsedWatchSeconds((seconds) => seconds + 1);
+                    setElapsedWatchSeconds(
+                      (seconds) => seconds + 1,
+                    );
                   }
                 }, 1000);
               },
@@ -385,21 +416,32 @@ export default function LecturePlayer({
                     timerInterval = undefined;
                   }
 
+                  // Public previews and admins do not report progress.
+                  // Their completion callback still runs normally.
+                  if (!trackProgress) {
+                    onEndedRef.current?.();
+                    return;
+                  }
+
                   if (!finalReportStarted) {
                     finalReportStarted = true;
 
-                    const finalPosition = event.target.getCurrentTime();
-                    const finalDuration = event.target.getDuration();
+                    const finalPosition =
+                      event.target.getCurrentTime();
+                    const finalDuration =
+                      event.target.getDuration();
 
                     if (
                       Number.isFinite(finalPosition) &&
                       Number.isFinite(finalDuration) &&
                       finalDuration > 0
                     ) {
-                      setVideoDuration(Math.floor(finalDuration));
+                      setVideoDuration(
+                        Math.floor(finalDuration),
+                      );
 
-                      // This final report waits behind all earlier
-                      // reports before the completion callback runs.
+                      // Wait for the final report and previous reports
+                      // before triggering the completion callback.
                       void reportCurrentPosition(
                         event.target,
                         true,
@@ -421,14 +463,15 @@ export default function LecturePlayer({
                   setIsPlaying(true);
                   endedRef.current = false;
 
-                  // Reset the server's timing baseline at resume.
-                  // The next playing report will earn actual coverage.
-                  lastPlayingReportAt = Date.now();
+                  if (trackProgress) {
+                    lastPlayingReportAt = Date.now();
 
-                  void reportCurrentPosition(
-                    event.target,
-                    false,
-                  );
+                    // Reset the server baseline when playback resumes.
+                    void reportCurrentPosition(
+                      event.target,
+                      false,
+                    );
+                  }
 
                   return;
                 }
@@ -438,12 +481,13 @@ export default function LecturePlayer({
                   setIsPlaying(false);
                   lastPlayingReportAt = 0;
 
-                  // Pause reports reset the server baseline without
-                  // counting the time spent paused.
-                  void reportCurrentPosition(
-                    event.target,
-                    false,
-                  );
+                  if (trackProgress) {
+                    // Reset the server baseline without counting paused time.
+                    void reportCurrentPosition(
+                      event.target,
+                      false,
+                    );
+                  }
                 }
               },
 
@@ -490,7 +534,7 @@ export default function LecturePlayer({
       playerRef.current = null;
       playingRef.current = false;
     };
-  }, [moduleId, youtubeId]);
+  }, [moduleId, youtubeId, trackProgress]);
 
   const sessionPercentage =
     videoDuration > 0
@@ -524,73 +568,75 @@ export default function LecturePlayer({
         </p>
       )}
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-slate-900">
-              Watch timer
-            </p>
-            <p className="text-xs text-slate-500">
-              {isPlaying ? "Video playing" : "Video paused"}
-            </p>
-          </div>
-
-          <p className="font-mono text-xl tabular-nums text-slate-900">
-            {formatTime(elapsedWatchSeconds)}
-          </p>
-        </div>
-
-        <div
-          className="h-2 overflow-hidden rounded-full bg-slate-100"
-          role="progressbar"
-          aria-label="Session watch progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={sessionPercentage}
-        >
-          <div
-            className="h-full rounded-full bg-teal-600 transition-[width] duration-300"
-            style={{ width: `${sessionPercentage}%` }}
-          />
-        </div>
-
-        <div className="flex justify-between gap-3 text-xs text-slate-500">
-          <span>Session watch time</span>
-          <span>{formatTime(videoDuration)} total</span>
-        </div>
-
-        <div className="space-y-2 border-t border-slate-100 pt-3">
+      {trackProgress && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-slate-700">
-              Saved lecture coverage
-            </p>
-            <p className="text-sm font-semibold tabular-nums text-teal-700">
-              {savedPercentage}%
+            <div>
+              <p className="text-sm font-semibold text-slate-900">
+                Watch timer
+              </p>
+              <p className="text-xs text-slate-500">
+                {isPlaying ? "Video playing" : "Video paused"}
+              </p>
+            </div>
+
+            <p className="font-mono text-xl tabular-nums text-slate-900">
+              {formatTime(elapsedWatchSeconds)}
             </p>
           </div>
 
           <div
             className="h-2 overflow-hidden rounded-full bg-slate-100"
             role="progressbar"
-            aria-label="Saved lecture coverage"
+            aria-label="Session watch progress"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={savedPercentage}
+            aria-valuenow={sessionPercentage}
           >
             <div
               className="h-full rounded-full bg-teal-600 transition-[width] duration-300"
-              style={{ width: `${savedPercentage}%` }}
+              style={{ width: `${sessionPercentage}%` }}
             />
           </div>
 
-          <p className="text-xs leading-5 text-slate-500">
-            Saved coverage updates when the server confirms your
-            watch progress. Keep this page open during playback.
-            Your saved position is restored when you return.
-            Tracking is a learning aid, not tamper-proof.
-          </p>
+          <div className="flex justify-between gap-3 text-xs text-slate-500">
+            <span>Session watch time</span>
+            <span>{formatTime(videoDuration)} total</span>
+          </div>
+
+          <div className="space-y-2 border-t border-slate-100 pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-medium text-slate-700">
+                Saved lecture coverage
+              </p>
+              <p className="text-sm font-semibold tabular-nums text-teal-700">
+                {savedPercentage}%
+              </p>
+            </div>
+
+            <div
+              className="h-2 overflow-hidden rounded-full bg-slate-100"
+              role="progressbar"
+              aria-label="Saved lecture coverage"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={savedPercentage}
+            >
+              <div
+                className="h-full rounded-full bg-teal-600 transition-[width] duration-300"
+                style={{ width: `${savedPercentage}%` }}
+              />
+            </div>
+
+            <p className="text-xs leading-5 text-slate-500">
+              Saved coverage updates when the server confirms your
+              watch progress. Keep this page open during playback.
+              Your saved position is restored when you return.
+              Tracking is a learning aid, not tamper-proof.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

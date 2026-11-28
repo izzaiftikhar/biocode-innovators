@@ -16,6 +16,7 @@ export type OutlineModule = {
   completed: boolean;
   loginRequired: boolean;
   enrolRequired?: boolean;
+  trackProgress?: boolean;
 };
 
 const TEAL = "#0e7490";
@@ -56,20 +57,6 @@ function LockIcon() {
     >
       <rect x="4" y="10" width="16" height="11" rx="2" />
       <path d="M8 10V7a4 4 0 018 0v3" />
-    </svg>
-  );
-}
-
-function YouTubeIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M21.6 7.2a2.5 2.5 0 00-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 002.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 001.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 001.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z" />
     </svg>
   );
 }
@@ -144,29 +131,12 @@ export default function CourseOutline({
                 {m.locked ? (
                   <div className="rounded-lg bg-slate-50 p-4">
                     <p className="font-semibold text-slate-800">
-                      {m.loginRequired
-                        ? "Sign in to access this course"
-                        : m.enrolRequired
-                          ? "Enrol to access this course"
-                          : "Module locked"}
+                      Module locked
                     </p>
 
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                      {m.loginRequired
-                        ? "Sign in to unlock Module 1 and begin your learning journey."
-                        : m.enrolRequired
-                          ? "Use the Enrol button to unlock Module 1 and begin your learning journey."
-                          : "Complete the previous module's required work to unlock this module."}
+                      Complete the previous module's required work to unlock this module.
                     </p>
-
-                    {m.loginRequired && (
-                      <Link
-                        href="/login"
-                        className="btn mt-4 inline-block text-center"
-                      >
-                        Sign in
-                      </Link>
-                    )}
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -185,9 +155,7 @@ export default function CourseOutline({
                           className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left font-semibold hover:bg-surface"
                         >
                           <span>1. Video Lecture</span>
-                          <Chevron
-                            open={openSubId === `${m.id}-video`}
-                          />
+                          <Chevron open={openSubId === `${m.id}-video`} />
                         </button>
 
                         {openSubId === `${m.id}-video` && (
@@ -201,6 +169,7 @@ export default function CourseOutline({
                             <LecturePlayer
                               moduleId={m.id}
                               youtubeId={m.youtubeId}
+                              trackProgress={m.trackProgress ?? true}
                               onEnded={() => openAssignment(m.id)}
                             />
                           </div>
@@ -221,9 +190,7 @@ export default function CourseOutline({
                         aria-expanded={openSubId === `${m.id}-assignment`}
                         className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left font-semibold hover:bg-surface"
                       >
-                        <span>
-                          {m.youtubeId ? "2." : "1."} Assignment
-                        </span>
+                        <span>{m.youtubeId ? "2." : "1."} Assignment</span>
                         <Chevron
                           open={openSubId === `${m.id}-assignment`}
                         />

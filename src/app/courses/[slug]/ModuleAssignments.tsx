@@ -1,6 +1,13 @@
+
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 
 type Assignment = {
@@ -166,9 +173,13 @@ function statusClasses(status: string | null) {
 
 export default function ModuleAssignments({
   moduleId,
+  studentActionsEnabled = false,
 }: {
   moduleId: string;
+  studentActionsEnabled?: boolean;
 }) {
+  const router = useRouter();
+
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [openSection, setOpenSection] = useState<
     Record<string, string | null>
@@ -256,9 +267,14 @@ export default function ModuleAssignments({
 
       setAssignments(rows);
 
-      await loadStudentSubmissions(
-        rows.map((assignment) => assignment.id),
-      );
+      // Only enrolled students with an unlocked module load submissions.
+      if (studentActionsEnabled) {
+        await loadStudentSubmissions(
+          rows.map((assignment) => assignment.id),
+        );
+      } else {
+        setSubmissions({});
+      }
     } catch (err) {
       console.error("Unable to load assignments or reviews:", err);
 
@@ -270,7 +286,7 @@ export default function ModuleAssignments({
     } finally {
       setLoading(false);
     }
-  }, [moduleId, loadStudentSubmissions]);
+  }, [moduleId, loadStudentSubmissions, studentActionsEnabled]);
 
   useEffect(() => {
     void loadAssignments();
@@ -301,6 +317,8 @@ export default function ModuleAssignments({
   }
 
   async function submitAssignment(assignment: Assignment) {
+    if (!studentActionsEnabled) return;
+
     const assignmentId = assignment.id;
     const file = selectedFiles[assignmentId];
 
@@ -321,6 +339,7 @@ export default function ModuleAssignments({
     }
 
     setUploadingId(assignmentId);
+
     setMessages((previous) => ({
       ...previous,
       [assignmentId]: "",
@@ -344,18 +363,20 @@ export default function ModuleAssignments({
         );
       }
 
-      // Step 1: the server checks every rule (unlocked, 90% watched, deadline,
-      // not already approved) and only then issues a one-time upload slot.
-      const prepareResponse = await fetch("/api/assignments/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "prepare",
-          assignmentId,
-          fileName: file.name,
-          fileSize: file.size,
-        }),
-      });
+      // Step 1: Server checks eligibility and creates an upload slot.
+      const prepareResponse = await fetch(
+        "/api/assignments/submit",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "prepare",
+            assignmentId,
+            fileName: file.name,
+            fileSize: file.size,
+          }),
+        },
+      );
 
       const prepared = (await prepareResponse
         .json()
@@ -365,49 +386,81 @@ export default function ModuleAssignments({
         error?: string;
       } | null;
 
-      if (!prepareResponse.ok || !prepared?.path || !prepared?.token) {
+      if (
+        !prepareResponse.ok ||
+        !prepared?.path ||
+        !prepared?.token
+      ) {
         throw new Error(
-          prepared?.error || "You cannot submit this assignment yet.",
+          prepared?.error ||
+            "You cannot submit this assignment yet.",
         );
       }
 
-      // Step 2: upload straight to private storage with that slot.
+      // Step 2: Upload directly to private storage.
       const { error: uploadError } = await supabase.storage
         .from("course-assignments")
-        .uploadToSignedUrl(prepared.path, prepared.token, file, {
-          contentType: file.type || "application/octet-stream",
-        });
+        .uploadToSignedUrl(
+          prepared.path,
+          prepared.token,
+          file,
+          {
+            contentType: file.type || "application/octet-stream",
+          },
+        );
 
       if (uploadError) throw uploadError;
 
       uploadedPath = prepared.path;
 
-      // Step 3: the server confirms the file and records the submission.
-      const finalizeResponse = await fetch("/api/assignments/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "finalize",
-          assignmentId,
-          filePath: uploadedPath,
-        }),
-      });
+      // Step 3: Server confirms and records the submission.
+      const finalizeResponse = await fetch(
+        "/api/assignments/submit",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "finalize",
+            assignmentId,
+            filePath: uploadedPath,
+          }),
+        },
+      );
 
-      if (!finalizeResponse.ok) {
-        const result = await finalizeResponse.json().catch(() => null);
+      const finalized = (await finalizeResponse
+        .json()
+        .catch(() => null)) as {
+        ok?: boolean;
+        moduleCompleted?: boolean;
+        courseComplete?: boolean;
+        error?: string;
+      } | null;
+
+      if (!finalizeResponse.ok || !finalized?.ok) {
         throw new Error(
-          result?.error || "Your submission could not be saved.",
+          finalized?.error ||
+            "Your submission could not be saved.",
         );
       }
 
-      // Refresh the saved submission so the dashboard shows its latest status.
+      // Reload the latest submission and refresh server-rendered
+      // module progress so the next module appears unlocked.
       await loadStudentSubmissions(
         assignments.map((item) => item.id),
       );
 
+      router.refresh();
+
       let notificationMessage =
         "Assignment submitted successfully! Worth 20 marks. Status: Pending review.";
 
+      if (finalized.moduleCompleted) {
+        notificationMessage = finalized.courseComplete
+          ? "Assignment submitted successfully! You have completed all modules in this course. Your work is awaiting admin review."
+          : "Assignment submitted successfully! The next module is now unlocked. Your work is awaiting admin review.";
+      }
+
+      // Send the admin email notification.
       try {
         const {
           data: { session },
@@ -422,20 +475,23 @@ export default function ModuleAssignments({
           );
         }
 
-        const response = await fetch("/api/assignment-notification", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
+        const response = await fetch(
+          "/api/assignment-notification",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+              assignmentId,
+              filePath: uploadedPath,
+              fileName: file.name,
+              assignmentTitle:
+                assignment.config?.title || "Module Assignment",
+            }),
           },
-          body: JSON.stringify({
-            assignmentId,
-            filePath: uploadedPath,
-            fileName: file.name,
-            assignmentTitle:
-              assignment.config?.title || "Module Assignment",
-          }),
-        });
+        );
 
         if (!response.ok) {
           const result = await response.json().catch(() => null);
@@ -448,7 +504,10 @@ export default function ModuleAssignments({
 
         notificationMessage += " Admin email notification sent.";
       } catch (emailError) {
-        console.error("Assignment notification failed:", emailError);
+        console.error(
+          "Assignment notification failed:",
+          emailError,
+        );
 
         notificationMessage +=
           " However, the admin email notification failed. Please contact BioCode.";
@@ -518,9 +577,6 @@ export default function ModuleAssignments({
           const selected = selectedFiles[assignment.id];
           const message = messages[assignment.id];
 
-          const isSuccess =
-            !!message && message.includes("submitted successfully");
-
           const deadline = config.deadline
             ? formatDeadline(config.deadline)
             : null;
@@ -572,13 +628,14 @@ export default function ModuleAssignments({
                     }`}
                   >
                     <Svg d={PATHS.clock} size={14} />
-                    {deadline.past ? "Was due" : "Due"} {deadline.text}
+                    {deadline.past ? "Was due" : "Due"}{" "}
+                    {deadline.text}
                   </span>
                 )}
               </div>
 
               <div className="space-y-4 px-5 py-5">
-                {/* Section 1: Assignment instructions */}
+                {/* Assignment instructions and attachment. */}
                 <button
                   type="button"
                   onClick={() =>
@@ -594,7 +651,9 @@ export default function ModuleAssignments({
                   </span>
 
                   <span aria-hidden="true">
-                    {currentOpenSection === "instructions" ? "−" : "+"}
+                    {currentOpenSection === "instructions"
+                      ? "−"
+                      : "+"}
                   </span>
                 </button>
 
@@ -629,219 +688,230 @@ export default function ModuleAssignments({
                   </div>
                 )}
 
-                {/* Section 2: Submission form */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleSection(assignment.id, "submit")
-                  }
-                  aria-expanded={currentOpenSection === "submit"}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 text-left font-semibold hover:bg-surface"
-                >
-                  <span>2. Submit Assignment</span>
+                {/* Student-only submission and feedback sections. */}
+                {studentActionsEnabled && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleSection(assignment.id, "submit")
+                      }
+                      aria-expanded={currentOpenSection === "submit"}
+                      className="flex w-full items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 text-left font-semibold hover:bg-surface"
+                    >
+                      <span>2. Submit Assignment</span>
 
-                  <span aria-hidden="true">
-                    {currentOpenSection === "submit" ? "−" : "+"}
-                  </span>
-                </button>
+                      <span aria-hidden="true">
+                        {currentOpenSection === "submit" ? "−" : "+"}
+                      </span>
+                    </button>
 
-                {currentOpenSection === "submit" && (
-                  <div className="space-y-4 rounded-lg bg-surface p-4">
-                    {canResubmit ? (
-                      <div>
-                        <h6 className="font-semibold">
-                          {submission?.review_status ===
-                          "changes_requested"
-                            ? "Resubmit corrected assignment"
-                            : submission
-                              ? "Submit a revised assignment"
-                              : "Submit your assignment"}
-                        </h6>
+                    {currentOpenSection === "submit" && (
+                      <div className="space-y-4 rounded-lg bg-surface p-4">
+                        {canResubmit ? (
+                          <div>
+                            <h6 className="font-semibold">
+                              {submission?.review_status ===
+                              "changes_requested"
+                                ? "Resubmit corrected assignment"
+                                : submission
+                                  ? "Submit a revised assignment"
+                                  : "Submit your assignment"}
+                            </h6>
 
-                        <p className="mt-1 text-sm text-muted">
-                          This assignment is worth {MAX_MARKS} marks. Upload
-                          your completed work. Maximum file size: 50 MB.
-                        </p>
-
-                        <input
-                          id={`assignment-file-${assignment.id}`}
-                          type="file"
-                          disabled={isUploading}
-                          onChange={(event) => {
-                            const file =
-                              event.target.files?.[0] ?? null;
-
-                            setSelectedFiles((previous) => ({
-                              ...previous,
-                              [assignment.id]: file,
-                            }));
-
-                            setMessages((previous) => ({
-                              ...previous,
-                              [assignment.id]: "",
-                            }));
-                          }}
-                          className="peer sr-only"
-                        />
-
-                        <label
-                          htmlFor={`assignment-file-${assignment.id}`}
-                          className={`mt-4 flex cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-slate-300 bg-white px-5 py-5 transition-colors hover:border-[#0e7490] peer-focus-visible:border-[#0e7490] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0e7490]/30 ${
-                            isUploading
-                              ? "pointer-events-none opacity-60"
-                              : ""
-                          }`}
-                        >
-                          <span
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-sm"
-                            style={{ color: TEAL }}
-                          >
-                            <Svg d={PATHS.upload} size={20} />
-                          </span>
-
-                          <span className="min-w-0">
-                            {selected ? (
-                              <>
-                                <span className="block truncate text-sm font-semibold">
-                                  {selected.name}
-                                </span>
-
-                                <span className="block text-xs text-muted">
-                                  {formatSize(selected.size)} · Click to
-                                  choose a different file
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <span className="block text-sm font-semibold">
-                                  Choose a file to upload
-                                </span>
-
-                                <span className="block text-xs text-muted">
-                                  PDF, DOCX or another accepted file type
-                                </span>
-                              </>
-                            )}
-                          </span>
-                        </label>
-
-                        <button
-                          type="button"
-                          disabled={isUploading || !selected}
-                          onClick={() =>
-                            void submitAssignment(assignment)
-                          }
-                          className="mt-4 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0b5662] disabled:cursor-not-allowed disabled:opacity-50"
-                          style={{ background: TEAL }}
-                        >
-                          {isUploading
-                            ? "Submitting..."
-                            : submission
-                              ? "Submit revised assignment"
-                              : "Submit assignment"}
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted">
-                        This assignment has been approved. No further
-                        submission is available.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Section 3: Grading and feedback */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleSection(assignment.id, "feedback")
-                  }
-                  aria-expanded={currentOpenSection === "feedback"}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 text-left font-semibold hover:bg-surface"
-                >
-                  <span>3. Grading &amp; Feedback</span>
-
-                  <span aria-hidden="true">
-                    {currentOpenSection === "feedback" ? "−" : "+"}
-                  </span>
-                </button>
-
-                {currentOpenSection === "feedback" && (
-                  <div className="rounded-lg bg-surface p-4">
-                    {submission ? (
-                      <section aria-label="Assignment review">
-                        <h6 className="font-semibold">
-                          Your submission and results
-                        </h6>
-
-                        <div className="mt-3">
-                          <span
-                            className={`inline-flex rounded-full px-3 py-1.5 text-sm font-semibold ${statusClasses(submission.review_status)}`}
-                          >
-                            {statusLabel(submission.review_status)}
-                          </span>
-                        </div>
-
-                        {submission.score !== null ? (
-                          <p className="mt-3 text-lg font-semibold">
-                            Your marks: {submission.score}/{MAX_MARKS}
-                          </p>
-                        ) : (
-                          <p className="mt-3 text-sm text-muted">
-                            Your marks: Awaiting admin grading (out of{" "}
-                            {MAX_MARKS})
-                          </p>
-                        )}
-
-                        {submission.mentor_comment && (
-                          <div className="mt-4 rounded-lg bg-white p-4">
-                            <p className="text-sm font-semibold">
-                              Feedback from your reviewer
+                            <p className="mt-1 text-sm text-muted">
+                              This assignment is worth {MAX_MARKS} marks.
+                              Upload your completed work. Maximum file
+                              size: 50 MB.
                             </p>
 
-                            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                              {submission.mentor_comment}
-                            </p>
+                            <input
+                              id={`assignment-file-${assignment.id}`}
+                              type="file"
+                              disabled={isUploading}
+                              onChange={(event) => {
+                                const file =
+                                  event.target.files?.[0] ?? null;
+
+                                setSelectedFiles((previous) => ({
+                                  ...previous,
+                                  [assignment.id]: file,
+                                }));
+
+                                setMessages((previous) => ({
+                                  ...previous,
+                                  [assignment.id]: "",
+                                }));
+                              }}
+                              className="peer sr-only"
+                            />
+
+                            <label
+                              htmlFor={`assignment-file-${assignment.id}`}
+                              className={`mt-4 flex cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-slate-300 bg-white px-5 py-5 transition-colors hover:border-[#0e7490] peer-focus-visible:border-[#0e7490] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0e7490]/30 ${
+                                isUploading
+                                  ? "pointer-events-none opacity-60"
+                                  : ""
+                              }`}
+                            >
+                              <span
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-sm"
+                                style={{ color: TEAL }}
+                              >
+                                <Svg d={PATHS.upload} size={20} />
+                              </span>
+
+                              <span className="min-w-0">
+                                {selected ? (
+                                  <>
+                                    <span className="block truncate text-sm font-semibold">
+                                      {selected.name}
+                                    </span>
+
+                                    <span className="block text-xs text-muted">
+                                      {formatSize(selected.size)} · Click
+                                      to choose a different file
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="block text-sm font-semibold">
+                                      Choose a file to upload
+                                    </span>
+
+                                    <span className="block text-xs text-muted">
+                                      PDF, DOCX or another accepted file
+                                      type
+                                    </span>
+                                  </>
+                                )}
+                              </span>
+                            </label>
+
+                            <button
+                              type="button"
+                              disabled={isUploading || !selected}
+                              onClick={() =>
+                                void submitAssignment(assignment)
+                              }
+                              className="mt-4 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0b5662] disabled:cursor-not-allowed disabled:opacity-50"
+                              style={{ background: TEAL }}
+                            >
+                              {isUploading
+                                ? "Submitting..."
+                                : submission
+                                  ? "Submit revised assignment"
+                                  : "Submit assignment"}
+                            </button>
                           </div>
-                        )}
-
-                        {submission.review_status ===
-                          "changes_requested" && (
-                          <p className="mt-3 text-sm font-medium text-amber-800">
-                            Please review the feedback above and upload a
-                            corrected version in the Submit Assignment
-                            section.
+                        ) : (
+                          <p className="text-sm text-muted">
+                            This assignment has been approved. No further
+                            submission is available.
                           </p>
                         )}
+                      </div>
+                    )}
 
-                        {submission.review_status === "approved" && (
-                          <p className="mt-3 text-sm text-emerald-800">
-                            Your assignment has been approved.
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleSection(assignment.id, "feedback")
+                      }
+                      aria-expanded={
+                        currentOpenSection === "feedback"
+                      }
+                      className="flex w-full items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 text-left font-semibold hover:bg-surface"
+                    >
+                      <span>3. Grading &amp; Feedback</span>
+
+                      <span aria-hidden="true">
+                        {currentOpenSection === "feedback" ? "−" : "+"}
+                      </span>
+                    </button>
+
+                    {currentOpenSection === "feedback" && (
+                      <div className="rounded-lg bg-surface p-4">
+                        {submission ? (
+                          <section aria-label="Assignment review">
+                            <h6 className="font-semibold">
+                              Your submission and results
+                            </h6>
+
+                            <div className="mt-3">
+                              <span
+                                className={`inline-flex rounded-full px-3 py-1.5 text-sm font-semibold ${statusClasses(
+                                  submission.review_status,
+                                )}`}
+                              >
+                                {statusLabel(submission.review_status)}
+                              </span>
+                            </div>
+
+                            {submission.score !== null ? (
+                              <p className="mt-3 text-lg font-semibold">
+                                Your marks: {submission.score}/{MAX_MARKS}
+                              </p>
+                            ) : (
+                              <p className="mt-3 text-sm text-muted">
+                                Your marks: Awaiting admin grading (out of{" "}
+                                {MAX_MARKS})
+                              </p>
+                            )}
+
+                            {submission.mentor_comment && (
+                              <div className="mt-4 rounded-lg bg-white p-4">
+                                <p className="text-sm font-semibold">
+                                  Feedback from your reviewer
+                                </p>
+
+                                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                                  {submission.mentor_comment}
+                                </p>
+                              </div>
+                            )}
+
+                            {submission.review_status ===
+                              "changes_requested" && (
+                              <p className="mt-3 text-sm font-medium text-amber-800">
+                                Please review the feedback above and upload
+                                a corrected version in the Submit Assignment
+                                section.
+                              </p>
+                            )}
+
+                            {submission.review_status === "approved" && (
+                              <p className="mt-3 text-sm text-emerald-800">
+                                Your assignment has been approved.
+                              </p>
+                            )}
+                          </section>
+                        ) : (
+                          <p className="text-sm text-muted">
+                            Submit your assignment first. Your grading
+                            status, marks, and reviewer feedback will
+                            appear here.
                           </p>
                         )}
-                      </section>
-                    ) : (
-                      <p className="text-sm text-muted">
-                        Submit your assignment first. Your grading status,
-                        marks, and reviewer feedback will appear here.
+                      </div>
+                    )}
+
+                    {messages[assignment.id] && (
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className={`rounded-lg px-4 py-3 text-sm ${
+                          messages[assignment.id].includes(
+                            "submitted successfully",
+                          )
+                            ? "bg-emerald-50 text-emerald-800"
+                            : "bg-amber-50 text-amber-900"
+                        }`}
+                      >
+                        {messages[assignment.id]}
                       </p>
                     )}
-                  </div>
-                )}
-
-                {/* Keep submission success/error visible when accordions close. */}
-                {message && (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    className={`rounded-lg px-4 py-3 text-sm ${
-                      isSuccess
-                        ? "bg-emerald-50 text-emerald-800"
-                        : "bg-amber-50 text-amber-900"
-                    }`}
-                  >
-                    {message}
-                  </p>
+                  </>
                 )}
               </div>
             </section>

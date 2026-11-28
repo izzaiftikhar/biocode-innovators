@@ -8,9 +8,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 import { initializeCourseProgress } from "@/lib/courses/initializeProgress";
 import { getQuizState } from "@/lib/courses/quiz";
-import { quizRequirement } from "@/lib/courses/quiz";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/server";
+import { getSessionUser, isAdmin } from "@/lib/auth/server";
 
 import PageHeader from "@/components/PageHeader";
 import ModuleAssignments from "./ModuleAssignments";
@@ -201,9 +200,11 @@ export default async function CoursePage({
 
   const user = await getSessionUser();
   const isLoggedIn = !!user;
+  const isAdminUser = user ? await isAdmin(user.id) : false;
 
   let isEnrolled = false;
   let progressLoaded = false;
+
   const completedModuleIds = new Set<string>();
 
   let quizState:
@@ -228,7 +229,10 @@ export default async function CoursePage({
       .maybeSingle();
 
     if (enrolmentError) {
-      console.error("Unable to check enrolment:", enrolmentError.message);
+      console.error(
+        "Unable to check enrolment:",
+        enrolmentError.message,
+      );
     }
 
     isEnrolled = !!enrolment;
@@ -257,7 +261,10 @@ export default async function CoursePage({
           );
 
         if (progressError) {
-          console.error("Unable to load module progress:", progressError.message);
+          console.error(
+            "Unable to load module progress:",
+            progressError.message,
+          );
         } else {
           progressLoaded = true;
 
@@ -284,6 +291,7 @@ export default async function CoursePage({
           .select("full_name")
           .eq("id", user.id)
           .maybeSingle(),
+
         db
           .from("certificates")
           .select("cert_code, status")
@@ -395,11 +403,24 @@ export default async function CoursePage({
                 modules={modules.map((module, index) => {
                   const completed = completedModuleIds.has(module.id);
 
-                  const locked =
-                    !isLoggedIn ||
-                    !isEnrolled ||
-                    !progressLoaded ||
-                    index > unlockedThroughIndex;
+                  // Public visitors and non-enrolled users cannot access modules.
+// Enrolled students unlock modules sequentially.
+// Admins can access every module.
+const locked =
+  !isAdminUser &&
+  (
+    !isEnrolled ||
+    !progressLoaded ||
+    index > unlockedThroughIndex
+  );
+
+                  // Admins can access materials but never receive
+                  // student submission or progress controls.
+                  const trackProgress =
+                    !isAdminUser &&
+                    isEnrolled &&
+                    progressLoaded &&
+                    !locked;
 
                   return {
                     id: module.id,
@@ -410,13 +431,19 @@ export default async function CoursePage({
                     ),
                     notes: locked ? null : module.notes_md,
                     youtubeId: locked ? null : module.youtube_id,
+
                     assignments: locked ? null : (
-                      <ModuleAssignments moduleId={module.id} />
+                      <ModuleAssignments
+                        moduleId={module.id}
+                        studentActionsEnabled={trackProgress}
+                      />
                     ),
+
                     locked,
                     completed,
-                    loginRequired: !isLoggedIn,
-                    enrolRequired: isLoggedIn && !isEnrolled,
+                    loginRequired: false,
+                    enrolRequired: false,
+                    trackProgress,
                   };
                 })}
               />
@@ -444,13 +471,18 @@ export default async function CoursePage({
               ) : quizState.state === "attempted" ? (
                 <div className="mt-3">
                   <p className="font-medium">
-                    {quizState.passed ? "You passed the final quiz!" : "Quiz attempt used"}
+                    {quizState.passed
+                      ? "You passed the final quiz!"
+                      : "Quiz attempt used"}
                   </p>
+
                   <p className="mt-2 text-sm text-muted">
-                    Your score: {quizState.score} / {quizState.total} ({quizState.percent}%).
+                    Your score: {quizState.score} / {quizState.total} (
+                    {quizState.percent}%).
                     Required pass mark: {quizState.passPercent}%.
                   </p>
-                                    {!quizState.passed && (
+
+                  {!quizState.passed && (
                     <div className="mt-3">
                       <p className="text-sm text-muted">
                         If you did not pass, you can visit the quiz page to
@@ -473,6 +505,7 @@ export default async function CoursePage({
                     All modules are approved. You can now take the final quiz.
                     You need {quizState.passPercent}% or higher to pass.
                   </p>
+
                   <Link
                     href={`/courses/${course.slug}/quiz`}
                     className="btn mt-4 inline-flex"
@@ -508,9 +541,11 @@ export default async function CoursePage({
               ) : validCertificate ? (
                 <div className="mt-3">
                   <p className="font-medium">Your certificate is ready!</p>
+
                   <p className="mt-2 text-sm text-muted">
                     Certificate ID: {validCertificate.cert_code}
                   </p>
+
                   <div className="mt-4 flex flex-wrap gap-3">
                     <a
                       href={`/api/certificates/${validCertificate.cert_code}/download`}
@@ -518,6 +553,7 @@ export default async function CoursePage({
                     >
                       Download PDF
                     </a>
+
                     <Link
                       href={`/verify/${validCertificate.cert_code}`}
                       className="btn-outline"
@@ -536,6 +572,7 @@ export default async function CoursePage({
                     You have completed the course requirements. Confirm your name
                     to generate your certificate.
                   </p>
+
                   <CertificateRequest
                     courseId={course.id}
                     initialName={profileName}

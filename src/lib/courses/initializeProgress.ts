@@ -30,83 +30,60 @@ export async function initializeCourseProgress(
     throw new Error("Could not load student progress.");
   }
 
-  const existingByModule = new Map(
-    (existing ?? []).map((item) => [item.module_id, item.status]),
+  const statusByModule = new Map(
+    (existing ?? []).map((item) => [
+      item.module_id,
+      item.status,
+    ]),
   );
 
-  // Preserve completed modules and find the first module not completed.
-  const firstIncompleteIndex = modules.findIndex(
-    (module) => existingByModule.get(module.id) !== "completed",
+  // Only an explicitly completed progress record counts as completion.
+  // Assignment submissions must never complete a locked module here.
+  const completedModuleIds = new Set(
+    modules
+      .filter(
+        (module) =>
+          statusByModule.get(module.id) === "completed",
+      )
+      .map((module) => module.id),
   );
 
-  // Create any missing progress records.
-  const rowsToInsert = modules
-    .filter((module) => !existingByModule.has(module.id))
-    .map((module, index) => {
-      const moduleIndex = modules.findIndex(
-        (item) => item.id === module.id,
-      );
+  // Create missing progress rows as locked first.
+  const missingRows = modules
+    .filter((module) => !statusByModule.has(module.id))
+    .map((module) => ({
+      user_id: userId,
+      module_id: module.id,
+      status: "locked",
+    }));
 
-      return {
-        user_id: userId,
-        module_id: module.id,
-        status:
-          firstIncompleteIndex !== -1 &&
-          moduleIndex === firstIncompleteIndex
-            ? "unlocked"
-            : "locked",
-      };
-    });
-
-  if (rowsToInsert.length > 0) {
+  if (missingRows.length > 0) {
     const { error: insertError } = await db
       .from("module_progress")
-      .insert(rowsToInsert);
+      .insert(missingRows);
 
-    if (insertError) {
-      // Another request may have initialized progress simultaneously.
-      if (insertError.code !== "23505") {
-        throw new Error("Could not initialize student progress.");
-      }
+    if (insertError && insertError.code !== "23505") {
+      throw new Error("Could not initialize student progress.");
     }
   }
 
-  // Re-read after insertion so we repair the sequence using actual DB state.
-  const { data: progress, error: refreshedError } = await db
-    .from("module_progress")
-    .select("module_id, status")
-    .eq("user_id", userId)
-    .in("module_id", moduleIds);
-
-  if (refreshedError || !progress) {
-    throw new Error("Could not verify student progress.");
-  }
-
-  const statusByModule = new Map(
-    progress.map((item) => [item.module_id, item.status]),
+  // Unlock only the first module that is not completed.
+  const firstIncompleteIndex = modules.findIndex(
+    (module) => !completedModuleIds.has(module.id),
   );
 
-  const nextIncompleteIndex = modules.findIndex(
-    (module) => statusByModule.get(module.id) !== "completed",
-  );
-
-  // Never overwrite completed or submitted work.
   for (let index = 0; index < modules.length; index++) {
     const module = modules[index];
-    const currentStatus = statusByModule.get(module.id);
 
-    if (
-      currentStatus === "completed" ||
-      currentStatus === "submitted" ||
-      currentStatus === "under_review"
-    ) {
+    const desiredStatus = completedModuleIds.has(module.id)
+      ? "completed"
+      : index === firstIncompleteIndex
+        ? "unlocked"
+        : "locked";
+
+    if (statusByModule.get(module.id) === desiredStatus) {
       continue;
     }
-
-    const desiredStatus =
-      index === nextIncompleteIndex ? "unlocked" : "locked";
-
-    if (currentStatus === desiredStatus) continue;
 
     const { error: updateError } = await db
       .from("module_progress")
