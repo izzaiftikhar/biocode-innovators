@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 // Always read fresh data so an admin's "feature" change shows immediately.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 type Publication = {
   id: string;
