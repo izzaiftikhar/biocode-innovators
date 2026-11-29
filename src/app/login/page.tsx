@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -44,14 +45,14 @@ function Input(props: {
 }) {
   return (
     <div>
-      <label htmlFor={props.id} className="mb-1.5 block text-sm font-semibold">{props.label}</label>
+      <label htmlFor={props.id} className="mb-1.5 block text-sm font-semibold text-white">{props.label}</label>
       <div className="relative">
-        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"><Icon d={props.icon} /></span>
+        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/60"><Icon d={props.icon} /></span>
         <input
           id={props.id} name={props.name} type={props.type ?? "text"} required
           autoComplete={props.autoComplete} minLength={props.minLength}
           value={props.value} onChange={props.onChange ? (e) => props.onChange!(e.target.value) : undefined}
-          className="field !pl-11 !pr-16 focus:border-primary"
+          className="field !border-white/25 !bg-white/10 !pl-11 !pr-16 !text-white placeholder:!text-white/50 focus:!border-[#22D3EE]"
         />
         {props.trailing && <span className="absolute right-3 top-1/2 -translate-y-1/2">{props.trailing}</span>}
       </div>
@@ -107,97 +108,111 @@ export default function Login() {
   }
 
   const toggle = (
-    <button type="button" onClick={() => setShow(!show)} className="rounded px-2 py-1 text-xs font-semibold text-primary hover:bg-surface" aria-pressed={show}>
+    <button type="button" onClick={() => setShow(!show)} className="rounded px-2 py-1 text-xs font-semibold text-[#22D3EE] hover:bg-white/10" aria-pressed={show}>
       {show ? "Hide" : "Show"}
     </button>
   );
 
   return (
-    <section className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
-      {/* Brand panel */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-secondary p-12 text-white lg:flex">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(40rem 26rem at 90% -10%, rgb(34 211 238 / 0.28), transparent 60%), radial-gradient(34rem 22rem at 0% 110%, rgb(14 116 144 / 0.5), transparent 60%)" }} />
-        <p className="relative font-heading text-lg font-semibold">Biocode <span className="text-accent">Innovators</span></p>
-        <div className="relative">
-          <p className="font-heading text-4xl font-semibold leading-tight">One account for everything at Biocode.</p>
-          <ul className="mt-8 space-y-4">
-            {perks.map((p) => (
-              <li key={p} className="flex items-start gap-3 text-white/80">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/20 text-accent">
-                  <Icon d="M5 12l5 5L20 7" className="h-4 w-4" />
-                </span>
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="relative text-sm text-white/55">Biocode Innovators · Research Wing</p>
-      </div>
+    <section className="relative isolate min-h-[calc(100svh-5rem)] overflow-hidden bg-[#050B1F]">
+      {/* Full-page background image */}
+      <Image
+        src="/images/login-bg.jpg"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="-z-20 object-cover"
+      />
+      {/* Navy wash keeps text readable and blends the photo with the brand palette */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#050B1F]/80 via-[#0B1F4D]/45 to-[#0B1F4D]/35" />
 
-      {/* Form panel */}
-      <div className="flex items-center justify-center bg-surface/50 px-5 py-12 sm:px-10">
-        <div className="w-full max-w-md rounded-2xl border border-line bg-bg p-7 shadow-sm sm:p-9">
-          <h1 className="text-3xl font-semibold">{isLogin ? "Welcome back" : "Create your account"}</h1>
-          <p className="mt-2 text-muted">{isLogin ? "Log in to continue your courses and research." : "Join to learn, research and publish with Biocode."}</p>
-
-          <div role="tablist" aria-label="Account" className="mt-7 grid grid-cols-2 rounded-lg bg-surface p-1">
-            {(["login", "register"] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => switchMode(m)}
-                className={`rounded-md py-2.5 text-sm font-semibold transition ${mode === m ? "bg-bg text-primary shadow-sm" : "text-muted hover:text-ink"}`}>
-                {m === "login" ? "Log in" : "Register"}
-              </button>
-            ))}
+      <div className="relative grid min-h-[calc(100svh-5rem)] lg:grid-cols-2">
+        {/* Brand copy, sits directly on the image */}
+        <div className="hidden flex-col justify-between p-12 text-white lg:flex">
+          <p className="font-heading text-lg font-semibold">Biocode <span className="text-accent">Innovators</span></p>
+          <div>
+            <p className="font-heading text-4xl font-semibold leading-tight text-white [text-shadow:0_2px_16px_rgb(5_11_31/0.85)]">
+              One account for everything at Biocode.
+            </p>
+            <ul className="mt-8 space-y-4">
+              {perks.map((p) => (
+                <li key={p} className="flex items-start gap-3 text-[17px] font-medium text-white [text-shadow:0_1px_10px_rgb(5_11_31/0.9)]">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/15 text-white">
+                    <Icon d="M5 12l5 5L20 7" className="h-4 w-4" />
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
           </div>
+          <p className="text-sm text-white/70 [text-shadow:0_1px_8px_rgb(5_11_31/0.9)]">Biocode Innovators · Research Wing</p>
+        </div>
 
-          <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate={false}>
-            {!isLogin && <Input id="name" name="name" label="Full name (as on certificates)" icon={paths.user} autoComplete="name" />}
-            <Input id="email" name="email" type="email" label="Email" icon={paths.mail} autoComplete="email" />
-            <Input id="password" name="password" type={show ? "text" : "password"} label="Password" icon={paths.lock}
-              autoComplete={isLogin ? "current-password" : "new-password"} minLength={8}
-              value={password} onChange={setPassword} trailing={toggle} />
+        {/* Glass card */}
+        <div className="flex items-center justify-center px-5 py-12 sm:px-10">
+          <div className="w-full max-w-md rounded-3xl border border-white/20 bg-white/10 p-7 shadow-[0_30px_80px_-30px_rgb(0_0_0/70%)] backdrop-blur-xl sm:p-9">
+            <h1 className="text-3xl font-semibold text-white">{isLogin ? "Welcome back" : "Create your account"}</h1>
+            <p className="mt-2 text-white/70">{isLogin ? "Log in to continue your courses and research." : "Join to learn, research and publish with Biocode."}</p>
+
+            <div role="tablist" aria-label="Account" className="mt-7 grid grid-cols-2 rounded-lg bg-white/10 p-1">
+              {(["login", "register"] as const).map((m) => (
+                <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => switchMode(m)}
+                  className={`rounded-md py-2.5 text-sm font-semibold transition ${mode === m ? "bg-white text-[#0B1F4D] shadow-sm" : "text-white/70 hover:text-white"}`}>
+                  {m === "login" ? "Log in" : "Register"}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate={false}>
+              {!isLogin && <Input id="name" name="name" label="Full name (as on certificates)" icon={paths.user} autoComplete="name" />}
+              <Input id="email" name="email" type="email" label="Email" icon={paths.mail} autoComplete="email" />
+              <Input id="password" name="password" type={show ? "text" : "password"} label="Password" icon={paths.lock}
+                autoComplete={isLogin ? "current-password" : "new-password"} minLength={8}
+                value={password} onChange={setPassword} trailing={toggle} />
               {isLogin && (
-  <div className="-mt-3 flex justify-end">
-    <Link
-      href="/forgot-password"
-      className="text-sm font-semibold text-primary hover:underline underline-offset-4"
-    >
-      Forgot password?
-    </Link>
-  </div>
-)}
-
-            {!isLogin && (
-              <>
-                <div aria-live="polite">
-                  <div className="flex gap-1.5" aria-hidden="true">
-                    {[1, 2, 3].map((i) => (
-                      <span key={i} className={`h-1.5 flex-1 rounded-full ${score >= i ? (score === 3 ? "bg-success" : "bg-primary") : "bg-line"}`} />
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-xs text-muted">{password ? `Password strength: ${strengthLabel[score]}` : "Use 8+ characters with upper and lower case, a number and a symbol."}</p>
+                <div className="-mt-3 flex justify-end">
+                  <Link
+                    href="/forgot-password"
+                    className="text-sm font-semibold text-[#22D3EE] hover:underline underline-offset-4"
+                  >
+                    Forgot password?
+                  </Link>
                 </div>
-                <Input id="confirm" name="confirm" type={show ? "text" : "password"} label="Confirm password" icon={paths.lock} autoComplete="new-password" minLength={8} />
-              </>
-            )}
+              )}
 
-            {note && (
-              <p role="alert" className={`rounded-md border px-4 py-3 text-sm ${note.kind === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-800"}`}>
-                {note.text}
-              </p>
-            )}
+              {!isLogin && (
+                <>
+                  <div aria-live="polite">
+                    <div className="flex gap-1.5" aria-hidden="true">
+                      {[1, 2, 3].map((i) => (
+                        <span key={i} className={`h-1.5 flex-1 rounded-full ${score >= i ? (score === 3 ? "bg-green-400" : "bg-[#22D3EE]") : "bg-white/20"}`} />
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-xs text-white/60">{password ? `Password strength: ${strengthLabel[score]}` : "Use 8+ characters with upper and lower case, a number and a symbol."}</p>
+                  </div>
+                  <Input id="confirm" name="confirm" type={show ? "text" : "password"} label="Confirm password" icon={paths.lock} autoComplete="new-password" minLength={8} />
+                </>
+              )}
 
-            <button className="btn w-full !py-3.5 disabled:opacity-60" disabled={busy}>
-              {busy ? "Please wait…" : isLogin ? "Log in" : "Create account"}
-            </button>
-          </form>
+              {note && (
+                <p role="alert" className={`rounded-md border px-4 py-3 text-sm ${note.kind === "error" ? "border-red-300/40 bg-red-500/15 text-red-100" : "border-green-300/40 bg-green-500/15 text-green-100"}`}>
+                  {note.text}
+                </p>
+              )}
 
-          <p className="mt-6 text-center text-sm text-muted">
-            {isLogin ? "New to Biocode? " : "Already have an account? "}
-            <button type="button" onClick={() => switchMode(isLogin ? "register" : "login")} className="font-semibold text-primary hover:underline underline-offset-4">
-              {isLogin ? "Create an account" : "Log in"}
-            </button>
-          </p>
+              <button className="btn w-full !bg-[#22D3EE] !py-3.5 !text-[#0B1F4D] hover:!bg-white disabled:opacity-60" disabled={busy}>
+                {busy ? "Please wait…" : isLogin ? "Log in" : "Create account"}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-white/70">
+              {isLogin ? "New to Biocode? " : "Already have an account? "}
+              <button type="button" onClick={() => switchMode(isLogin ? "register" : "login")} className="font-semibold text-[#22D3EE] hover:underline underline-offset-4">
+                {isLogin ? "Create an account" : "Log in"}
+              </button>
+            </p>
+          </div>
         </div>
       </div>
     </section>

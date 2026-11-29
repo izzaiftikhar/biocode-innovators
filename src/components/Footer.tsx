@@ -120,9 +120,13 @@ const colHeading =
 const footLink =
   "inline-block text-[15px] leading-6 text-[#9CAABE] transition duration-200 hover:translate-x-1 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]";
 
+const HIDE_FOOTER_ON = ["/login"];
+
 export default function Footer() {
   const pathname = usePathname();
   const isHome = pathname === "/";
+
+  if (HIDE_FOOTER_ON.includes(pathname)) return null;
 
   return (
     <footer
