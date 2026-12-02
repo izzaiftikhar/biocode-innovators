@@ -39,6 +39,9 @@ export default function AdminCertificates() {
   const [courseId, setCourseId] = useState("");
   const [layout, setLayout] = useState<Record<string, string>>(defaultLayout());
   const [file, setFile] = useState<File | null>(null);
+  // Changing this number forces the file picker to reset, so it never keeps
+  // showing an old filename after switching course or saving.
+  const [inputKey, setInputKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -76,6 +79,7 @@ export default function AdminCertificates() {
   function chooseCourse(id: string) {
     setCourseId(id);
     setFile(null);
+    setInputKey((k) => k + 1);
     setMessage("");
     setError("");
     const saved = templates.find((t) => t.course_id === id);
@@ -136,6 +140,7 @@ export default function AdminCertificates() {
       }
 
       setFile(null);
+      setInputKey((k) => k + 1);
       setMessage("Template saved. Use Preview to check the positions.");
       await load();
     } catch (err) {
@@ -251,12 +256,14 @@ export default function AdminCertificates() {
             <label className="mt-4 block text-sm font-medium">
               Blank certificate PDF (max 10 MB)
               <input
+                key={inputKey}
                 type="file"
                 accept="application/pdf"
                 className={inputClass}
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </label>
+            {file && <p className="mt-2 text-sm text-muted">Selected: {file.name}</p>}
 
             <p className="mt-5 text-sm text-muted">
               Positions are in PDF points measured from the bottom-left corner (an A4 landscape page is 842 × 595).
