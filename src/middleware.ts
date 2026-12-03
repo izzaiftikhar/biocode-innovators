@@ -1,5 +1,4 @@
-
-import { NextResponse, type NextRequest } from "next/server";
+﻿import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 type CookieToSet = {
@@ -10,6 +9,17 @@ type CookieToSet = {
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  const welcomeSeen = request.cookies.get("biocode_welcome_seen")?.value === "1";
+
+  // First-time visitors enter through the standalone welcome screen.
+  if (path === "/" && !welcomeSeen) {
+    return NextResponse.redirect(new URL("/welcome", request.url));
+  }
+
+  // Visitors who already continued should not remain on the welcome screen.
+  if (path === "/welcome" && welcomeSeen) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
 
   const isProtected =
     path.startsWith("/dashboard") ||
@@ -40,15 +50,15 @@ export async function middleware(request: NextRequest) {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet: CookieToSet[]) => {
-        cookiesToSet.forEach(({ name, value }) =>
-          request.cookies.set(name, value)
-        );
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
 
         response = NextResponse.next({ request });
 
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options)
-        );
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
       },
     },
   });
@@ -62,21 +72,21 @@ export async function middleware(request: NextRequest) {
   }
 
   const needsFollow =
-  path.startsWith("/dashboard") ||
-  path === "/profile" ||
-  path.startsWith("/profile/");
+    path.startsWith("/dashboard") ||
+    path === "/profile" ||
+    path.startsWith("/profile/");
 
-if (user && needsFollow) {
-  const { data: follow } = await supabase
-    .from("social_follow")
-    .select("completed_at")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  if (user && needsFollow) {
+    const { data: follow } = await supabase
+      .from("social_follow")
+      .select("completed_at")
+      .eq("user_id", user.id)
+      .maybeSingle();
 
-  if (!follow?.completed_at) {
-    return NextResponse.redirect(new URL("/follow-us", request.url));
+    if (!follow?.completed_at) {
+      return NextResponse.redirect(new URL("/follow-us", request.url));
+    }
   }
-}
 
   if (path.startsWith("/admin") && user) {
     const { data: roles, error } = await supabase
@@ -85,9 +95,7 @@ if (user && needsFollow) {
       .eq("user_id", user.id);
 
     if (error) {
-      return NextResponse.redirect(
-        new URL("/dashboard", request.url)
-      );
+      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
     const userRoles = (roles ?? []).map((item) => item.role);
@@ -99,16 +107,12 @@ if (user && needsFollow) {
       userRoles.includes("mentor");
 
     if (!isAdmin && !(isTeamManagement && canManageTeam)) {
-      return NextResponse.redirect(
-        new URL("/dashboard", request.url)
-      );
+      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }
 
   if (path === "/login" && user) {
-    return NextResponse.redirect(
-      new URL("/dashboard", request.url)
-    );
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return response;
@@ -116,6 +120,8 @@ if (user && needsFollow) {
 
 export const config = {
   matcher: [
+    "/",
+    "/welcome",
     "/dashboard/:path*",
     "/admin/:path*",
     "/profile/:path*",

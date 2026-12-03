@@ -1,11 +1,11 @@
-
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Poppins, Source_Sans_3 } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageLoader from "@/components/PageLoader";
 import ChatWidget from "@/components/ChatWidget";
 import ScrollReveal from "@/components/ScrollReveal";
+import SiteShell from "@/components/SiteShell";
 import "../styles/tokens.css";
 import "./globals.css";
 
@@ -50,18 +50,15 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${heading.variable} ${body.variable}`}>
       <body>
-        <PageLoader />
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-primary focus:px-4 focus:py-2 focus:text-white"
+        <SiteShell
+          loader={<PageLoader />}
+          navbar={<Navbar />}
+          footer={<Footer />}
+          scrollReveal={<ScrollReveal />}
+          chatWidget={<ChatWidget />}
         >
-          Skip to content
-        </a>
-        <Navbar />
-        <main id="main">{children}</main>
-        <Footer />
-        <ScrollReveal />
-        <ChatWidget />
+          {children}
+        </SiteShell>
       </body>
     </html>
   );
