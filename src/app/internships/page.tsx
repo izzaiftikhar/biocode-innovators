@@ -6,7 +6,7 @@ import InternshipListings from "./InternshipListings";
 export const metadata: Metadata = {
   title: "Research Internships",
   description:
-    "Explore BioCode Innovators internship opportunities, including research roles, departments, duration, work modes, stipends, and application details.",
+    "Explore unpaid BioCode Innovators internships. No registration or participation fee; a Rs. 500 completion-certificate fee applies only after successful completion and final-work approval.",
 };
 
 export default function Internships() {
@@ -14,7 +14,7 @@ export default function Internships() {
     <>
       <PageHeader
         title="Internships"
-        intro="Paid and unpaid opportunities, with clear details before you apply."
+        intro="Join our internship program with no registration fee; only a one-time certificate fee applies upon successful completion and approval."
       />
 
       <InternshipListings />
