@@ -770,6 +770,26 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* WHO IT IS FOR */}
+      <section className="container-page pt-20">
+        <div className="section-heading">
+          <p className="section-kicker">WHO IT IS FOR</p>
+          <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Made for curious minds.</h2>
+        </div>
+        <ul className="mt-10 grid gap-6 md:grid-cols-3">
+          {[
+            ["Students", "Learning biology, computer science or a related field and ready to build practical skills."],
+            ["Researchers", "Looking to apply computational tools, AI and data analysis to scientific questions."],
+            ["Aspiring professionals", "Preparing for a path in bioinformatics through courses, internships and real projects."],
+          ].map(([title, text]) => (
+            <li key={title} className="pathway-card glow-card !min-h-0">
+              <h3 className="text-2xl font-semibold">{title}</h3>
+              <p className="mt-4 text-sm leading-7 text-muted">{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {/* ADMIN-MANAGED CAROUSEL */}
       <section className="container-page py-24">
         <div className="section-heading mb-10">
