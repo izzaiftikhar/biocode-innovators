@@ -135,7 +135,7 @@ export default async function StudentJournal({
           <div className="min-w-0">
 
         {shown.length > 0 ? (
-          <div className="mt-6 grid grid-cols-1 gap-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {shown.map((entry) => (
               <Card
                 key={entry.id}
