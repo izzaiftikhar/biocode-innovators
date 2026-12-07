@@ -110,24 +110,32 @@ export default async function StudentJournal({
       <section className="container-page pb-14">
         <h2 className="text-2xl font-semibold">All entries</h2>
 
-        <nav aria-label="Journal categories" className="mt-5 flex flex-wrap gap-2">
-          {["", ...topics].map((t) => (
-            <Link
-              key={t || "all"}
-              href={t ? `/student-journal?topic=${encodeURIComponent(t)}` : "/student-journal"}
-              scroll={false}
-              aria-current={topic === t ? "page" : undefined}
-              className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
-                topic === t ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-primary"
-              }`}
-            >
-              {t || "All"} ({t ? entries.filter((e) => tagsOf(e).includes(t)).length : entries.length})
-            </Link>
-          ))}
-        </nav>
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+          <aside className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Categories</p>
+            <nav aria-label="Journal categories" className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+              {["", ...topics].map((t) => (
+                <Link
+                  key={t || "all"}
+                  href={t ? `/student-journal?topic=${encodeURIComponent(t)}` : "/student-journal"}
+                  scroll={false}
+                  aria-current={topic === t ? "page" : undefined}
+                  className={`flex shrink-0 items-center justify-between gap-4 rounded-xl px-4 py-3 text-sm transition ${
+                    topic === t ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:bg-surface hover:text-primary"
+                  }`}
+                >
+                  <span>{t || "All"}</span>
+                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium">
+                    {t ? entries.filter((e) => tagsOf(e).includes(t)).length : entries.length}
+                  </span>
+                </Link>
+              ))}
+            </nav>
+          </aside>
+          <div className="min-w-0">
 
         {shown.length > 0 ? (
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-5">
             {shown.map((entry) => (
               <Card
                 key={entry.id}
@@ -152,10 +160,13 @@ export default async function StudentJournal({
             ))}
           </div>
         ) : (
-          <p className="mt-6 text-gray-500">
+          <p className="text-gray-500">
             No journal entries found here yet.
           </p>
         )}
+
+          </div>
+        </div>
 
         <Link
           href="/contact?topic=Student%20Journal"
