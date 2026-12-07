@@ -724,7 +724,7 @@ export default async function Home() {
         className="border-b border-line bg-bg"
       >
         <dl className="container-page grid grid-cols-2 gap-7 py-10 md:grid-cols-5">
-          {counts.map((count, index) => (
+          {counts.slice(1).map((count, index) => (
             <Link
               key={count.label}
               href={count.href}
@@ -745,13 +745,21 @@ export default async function Home() {
 
           <div className="count-item">
             <dd className="font-heading text-4xl font-semibold text-primary">
-              {students ? <CountUp value={students.enrolled} /> : "-"}
+              {students ? <CountUp value={students.enrolled} /> : "—"}
+              <span className="ml-1 text-lg text-accent">+</span>
             </dd>
             <dt className="mt-2 text-sm text-muted">
               Students enrolled
-              {students && (
-                <span className="block"><CountUp value={students.completed} /> completed a course</span>
-              )}
+            </dt>
+            <span className="count-index">04</span>
+          </div>
+          <div className="count-item">
+            <dd className="font-heading text-4xl font-semibold text-primary">
+              {students ? <CountUp value={students.completed} /> : "—"}
+              <span className="ml-1 text-lg text-accent">+</span>
+            </dd>
+            <dt className="mt-2 text-sm text-muted">
+              Students completed a course
             </dt>
             <span className="count-index">05</span>
           </div>
