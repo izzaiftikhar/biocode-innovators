@@ -1,4 +1,4 @@
-﻿import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 type CookieToSet = {
@@ -9,15 +9,8 @@ type CookieToSet = {
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const welcomeSeen = request.cookies.get("biocode_welcome_seen")?.value === "1";
-
-  // First-time visitors enter through the standalone welcome screen.
-  if (path === "/" && !welcomeSeen) {
-    return NextResponse.redirect(new URL("/welcome", request.url));
-  }
-
-  // Visitors who already continued should not remain on the welcome screen.
-  if (path === "/welcome" && welcomeSeen) {
+  // Old /welcome links go to the homepage.
+  if (path === "/welcome") {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

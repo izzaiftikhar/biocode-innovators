@@ -1,7 +1,6 @@
-﻿"use client";
+"use client";
 
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
 
 type SiteShellProps = {
   children: ReactNode;
@@ -20,13 +19,6 @@ export default function SiteShell({
   scrollReveal,
   chatWidget,
 }: SiteShellProps) {
-  const pathname = usePathname();
-  const isWelcomePage = pathname === "/welcome";
-
-  if (isWelcomePage) {
-    return <main id="main">{children}</main>;
-  }
-
   return (
     <>
       {loader}

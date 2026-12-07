@@ -52,14 +52,6 @@ const sections = [
   },
   {
     label: "Website",
-    title: "Welcome Screen",
-    description:
-      "Edit the first screen visitors see, including its text, colors, typography, alignment, and image.",
-    href: "/admin/welcome-screen",
-    cta: "Manage welcome screen",
-  },
-  {
-    label: "Website",
     title: "About Page Settings",
     description:
       "Change the About page hero image and badge without changing the founder portrait.",
