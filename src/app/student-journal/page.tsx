@@ -26,7 +26,11 @@ type StudentJournalEntry = {
   featured_order: number;
 };
 
-export default async function StudentJournal() {
+export default async function StudentJournal({
+  searchParams,
+}: {
+  searchParams: { topic?: string };
+}) {
   const supabase = createServerSupabase();
 
   const { data, error } = await supabase
@@ -59,6 +63,14 @@ export default async function StudentJournal() {
     external: true,
     cta: "Read paper",
   }));
+
+  const tagsOf = (entry: StudentJournalEntry) =>
+    (entry.domain || "").split(",").map((t) => t.trim()).filter(Boolean);
+  const topics = Array.from(new Set(entries.flatMap(tagsOf))).sort();
+  const topic = searchParams.topic ?? "";
+  const shown = topic
+    ? entries.filter((entry) => tagsOf(entry).includes(topic))
+    : entries;
 
   return (
     <>
@@ -98,9 +110,25 @@ export default async function StudentJournal() {
       <section className="container-page pb-14">
         <h2 className="text-2xl font-semibold">All entries</h2>
 
-        {entries.length > 0 ? (
+        <nav aria-label="Journal categories" className="mt-5 flex flex-wrap gap-2">
+          {["", ...topics].map((t) => (
+            <Link
+              key={t || "all"}
+              href={t ? `/student-journal?topic=${encodeURIComponent(t)}` : "/student-journal"}
+              scroll={false}
+              aria-current={topic === t ? "page" : undefined}
+              className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
+                topic === t ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-primary"
+              }`}
+            >
+              {t || "All"} ({t ? entries.filter((e) => tagsOf(e).includes(t)).length : entries.length})
+            </Link>
+          ))}
+        </nav>
+
+        {shown.length > 0 ? (
           <div className="mt-6 grid gap-6 md:grid-cols-3">
-            {entries.map((entry) => (
+            {shown.map((entry) => (
               <Card
                 key={entry.id}
                 label="Journal"
@@ -125,7 +153,7 @@ export default async function StudentJournal() {
           </div>
         ) : (
           <p className="mt-6 text-gray-500">
-            No student journal entries have been published yet.
+            No journal entries found here yet.
           </p>
         )}
 

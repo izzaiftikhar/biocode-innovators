@@ -292,12 +292,12 @@ export default function Courses() {
                   </div>
 
                   {/* Same card as the home page Courses section */}
-                  <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid min-w-0 grid-cols-1 gap-6">
                     {filteredCourses.map((course) => (
                       <Link
                         key={course.id}
                         href={`/courses/${course.slug}`}
-                        className="course-card group"
+                        className="course-card course-card-wide group"
                       >
                         <div className="course-card-visual">
                           {course.thumbnail_url ? (

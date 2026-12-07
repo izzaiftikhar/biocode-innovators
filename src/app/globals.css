@@ -1604,3 +1604,9 @@ video {
     min-height: 44px;
   }
 }
+
+@media (min-width: 768px) {
+  .course-card.course-card-wide { flex-direction: row; }
+  .course-card-wide .course-card-visual { width: 38%; height: auto; min-height: 220px; flex-shrink: 0; }
+  .course-card-wide .course-card-body { min-width: 0; }
+}
