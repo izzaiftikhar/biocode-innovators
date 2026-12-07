@@ -454,7 +454,7 @@ export default async function Home() {
       .select("id, title, content, external_url, created_at")
       .eq("published", true)
       .order("created_at", { ascending: false })
-      .limit(3),
+      .limit(2),
 
     supabase
       .from("homepage_carousel")
@@ -1004,7 +1004,7 @@ export default async function Home() {
 
           {updates.length > 0 ? (
             <div className="updates-grid mt-8">
-              {updates.map((update, i) => {
+              {updates.map((update) => {
                 const href = update.external_url || "/updates";
                 const external = href.startsWith("http");
 
@@ -1035,9 +1035,7 @@ export default async function Home() {
                   </>
                 );
 
-                const cls = `update-card ${
-                  i === 0 ? "update-card-lead" : ""
-                }`;
+                const cls = "update-card";
 
                 return external ? (
                   <a

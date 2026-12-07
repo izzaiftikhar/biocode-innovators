@@ -25,7 +25,7 @@ const emptyForm: UpdateForm = {
   title: "",
   content: "",
   external_url: "",
-  published: false,
+  published: true,
 };
 
 export default function UpdatesAdmin() {
