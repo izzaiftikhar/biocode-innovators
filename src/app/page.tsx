@@ -781,6 +781,9 @@ export default async function Home() {
             ["Students", "Learning biology, computer science or a related field and ready to build practical skills."],
             ["Researchers", "Looking to apply computational tools, AI and data analysis to scientific questions."],
             ["Aspiring professionals", "Preparing for a path in bioinformatics through courses, internships and real projects."],
+            ["Bioinformatics beginners", "New to the field and looking for a clear, guided starting point with the basics."],
+            ["Life science graduates", "Adding coding and data skills to a background in biology, biotechnology or health sciences."],
+            ["Tech enthusiasts", "Comfortable with programming and curious about applying it to genomes, proteins and health data."],
           ].map(([title, text]) => (
             <li key={title} className="pathway-card glow-card !min-h-0">
               <h3 className="text-2xl font-semibold">{title}</h3>
