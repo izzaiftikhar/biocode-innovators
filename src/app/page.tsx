@@ -723,8 +723,8 @@ export default async function Home() {
         aria-label="BioCode at a glance"
         className="border-b border-line bg-bg"
       >
-        <dl className="container-page grid grid-cols-2 gap-7 py-10 md:grid-cols-5">
-          {counts.slice(1).map((count, index) => (
+        <dl className="container-page grid grid-cols-2 gap-7 py-10 md:grid-cols-6">
+          {counts.map((count, index) => (
             <Link
               key={count.label}
               href={count.href}
@@ -743,25 +743,25 @@ export default async function Home() {
             </Link>
           ))}
 
-          <div className="count-item">
-            <dd className="font-heading text-4xl font-semibold text-primary">
+          <div className="count-item group">
+            <dd className="font-heading text-4xl font-semibold text-primary transition-transform duration-300 group-hover:-translate-y-1">
               {students ? <CountUp value={students.enrolled} /> : "—"}
               <span className="ml-1 text-lg text-accent">+</span>
             </dd>
-            <dt className="mt-2 text-sm text-muted">
+            <dt className="mt-2 text-sm text-muted transition-colors group-hover:text-primary">
               Students enrolled
             </dt>
-            <span className="count-index">04</span>
+            <span className="count-index">05</span>
           </div>
-          <div className="count-item">
-            <dd className="font-heading text-4xl font-semibold text-primary">
+          <div className="count-item group">
+            <dd className="font-heading text-4xl font-semibold text-primary transition-transform duration-300 group-hover:-translate-y-1">
               {students ? <CountUp value={students.completed} /> : "—"}
               <span className="ml-1 text-lg text-accent">+</span>
             </dd>
-            <dt className="mt-2 text-sm text-muted">
-              Students completed a course
+            <dt className="mt-2 text-sm text-muted transition-colors group-hover:text-primary">
+              Course completions
             </dt>
-            <span className="count-index">05</span>
+            <span className="count-index">06</span>
           </div>
         </dl>
       </section>
