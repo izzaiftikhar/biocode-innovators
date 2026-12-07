@@ -113,19 +113,17 @@ export default async function StudentJournal({
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
           <aside className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Categories</p>
-            <nav aria-label="Journal categories" className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+            <nav aria-label="Journal categories" className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
               {["", ...topics].map((t) => (
                 <Link
                   key={t || "all"}
                   href={t ? `/student-journal?topic=${encodeURIComponent(t)}` : "/student-journal"}
                   scroll={false}
                   aria-current={topic === t ? "page" : undefined}
-                  className={`flex shrink-0 items-center justify-between gap-4 rounded-xl px-4 py-3 text-sm transition ${
-                    topic === t ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:bg-surface hover:text-primary"
-                  }`}
+                  className={`flex shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition lg:rounded-xl lg:border-transparent lg:py-3 ${topic === t ? "border-primary bg-primary text-white lg:bg-accent/10 lg:font-semibold lg:text-accent" : "border-line text-muted hover:text-primary lg:hover:bg-surface"}`}
                 >
                   <span>{t || "All"}</span>
-                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium">
+                  <span className={`rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium ${topic === t ? "text-accent" : "text-muted"}`}>
                     {t ? entries.filter((e) => tagsOf(e).includes(t)).length : entries.length}
                   </span>
                 </Link>

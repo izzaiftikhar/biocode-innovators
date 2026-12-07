@@ -90,7 +90,7 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
                 }`}
               >
                 <span>{c}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${active ? "bg-white/20 lg:bg-primary/15" : "bg-surface text-muted"}`}>{count}</span>
+                <span className={`rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium ${active ? "text-accent" : "text-muted"}`}>{count}</span>
               </button>
             );
           })}
