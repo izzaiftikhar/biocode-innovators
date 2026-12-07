@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CountUp from "@/components/CountUp";
 import Coverflow, { type Slide } from "@/components/Coverflow";
 import HomeTestimonials from "@/components/HomeTestimonials";
 import type { Metadata } from "next";
@@ -539,6 +540,16 @@ export default async function Home() {
     ? []
     : updatesResult.data ?? [];
 
+  const [enrolledRows, completedRows] = await Promise.all([
+    supabase.from("enrolments").select("user_id"),
+    supabase.from("certificates").select("user_id").eq("status", "valid").not("course_id", "is", null),
+  ]);
+  const unique = (rows: { user_id: string }[]) => new Set(rows.map((r) => r.user_id)).size;
+  const students =
+    enrolledRows.error || completedRows.error
+      ? null
+      : { enrolled: unique(enrolledRows.data), completed: unique(completedRows.data) };
+
   const counts = [
     {
       n: publicationsCountResult.error
@@ -712,7 +723,7 @@ export default async function Home() {
         aria-label="BioCode at a glance"
         className="border-b border-line bg-bg"
       >
-        <dl className="container-page grid grid-cols-2 gap-7 py-10 md:grid-cols-4">
+        <dl className="container-page grid grid-cols-2 gap-7 py-10 md:grid-cols-5">
           {counts.map((count, index) => (
             <Link
               key={count.label}
@@ -720,7 +731,7 @@ export default async function Home() {
               className="count-item group"
             >
               <dd className="font-heading text-4xl font-semibold text-primary transition-transform duration-300 group-hover:-translate-y-1">
-                {count.n}
+                {typeof count.n === "number" ? <CountUp value={count.n} /> : count.n}
                 <span className="ml-1 text-lg text-accent">+</span>
               </dd>
 
@@ -731,6 +742,19 @@ export default async function Home() {
               <span className="count-index">0{index + 1}</span>
             </Link>
           ))}
+
+          <div className="count-item">
+            <dd className="font-heading text-4xl font-semibold text-primary">
+              {students ? <CountUp value={students.enrolled} /> : "-"}
+            </dd>
+            <dt className="mt-2 text-sm text-muted">
+              Students enrolled
+              {students && (
+                <span className="block"><CountUp value={students.completed} /> completed a course</span>
+              )}
+            </dt>
+            <span className="count-index">05</span>
+          </div>
         </dl>
       </section>
 
