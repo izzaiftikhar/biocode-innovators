@@ -2,7 +2,6 @@
 import { Poppins, Source_Sans_3 } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import PageLoader from "@/components/PageLoader";
 import ChatWidget from "@/components/ChatWidget";
 import ScrollReveal from "@/components/ScrollReveal";
 import SiteShell from "@/components/SiteShell";
@@ -51,7 +50,7 @@ export default function RootLayout({
     <html lang="en" className={`${heading.variable} ${body.variable}`}>
       <body>
         <SiteShell
-          loader={<PageLoader />}
+          loader={null}
           navbar={<Navbar />}
           footer={<Footer />}
           scrollReveal={<ScrollReveal />}

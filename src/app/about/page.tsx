@@ -123,6 +123,25 @@ export default async function AboutPage() {
         </div>
       </section>
 
+      <section className="container-page pb-16">
+        <div className="grid items-center gap-10 rounded-3xl border border-line bg-surface p-8 sm:p-10 lg:grid-cols-[16rem_1fr] lg:p-12">
+          <div className="text-center">
+            <img src="/haider-iftikhar.png" alt="Portrait of Haider Iftikhar" loading="lazy" className="mx-auto aspect-square w-48 rounded-full object-cover ring-4 ring-accent/40 ring-offset-4 ring-offset-bg sm:w-56" />
+            <p className="mt-5 font-semibold text-secondary">Haider Iftikhar</p>
+            <p className="mt-1 text-sm text-primary">UI/UX Designer, Maxenius</p>
+          </div>
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest text-primary">In loving memory</p>
+            <h2 className="mt-3 text-3xl font-semibold text-secondary">A Lasting Tribute</h2>
+            <blockquote className="mt-6 border-l-4 border-primary pl-5 sm:pl-7">
+              <p className="text-lg italic leading-8 text-muted">
+                This platform is respectfully dedicated to the memory of Haider Iftikhar, whose life and inspiration made this journey possible. May it stand as a lasting tribute to the values he embodied: curiosity, innovation, learning, and the pursuit of knowledge.
+              </p>
+            </blockquote>
+          </div>
+        </div>
+      </section>
+
       <section className="border-y border-line bg-surface py-16">
         <div className="container-page">
           <p className="text-sm font-semibold uppercase tracking-widest text-primary">
