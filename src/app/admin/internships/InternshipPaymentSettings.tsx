@@ -69,16 +69,6 @@ export default function InternshipPaymentSettings() {
     setMessage("");
     setError("");
 
-    let fee: number | null = null;
-
-    if (form.certificate_fee.trim() !== "") {
-      fee = Number(form.certificate_fee);
-
-      if (!Number.isFinite(fee) || fee < 0) {
-        setError("Certificate fee must be a number, 0 or more.");
-        return;
-      }
-    }
 
     setSaving(true);
 
@@ -90,7 +80,7 @@ export default function InternshipPaymentSettings() {
           payment_method: form.payment_method.trim() || null,
           account_title: form.account_title.trim() || null,
           account_number: form.account_number.trim() || null,
-          certificate_fee: fee,
+          certificate_fee: 500,
           instructions: form.instructions.trim() || null,
           updated_at: new Date().toISOString(),
         },
@@ -120,8 +110,7 @@ export default function InternshipPaymentSettings() {
     >
       <h2 className="text-xl font-semibold">Certificate payment details</h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">
-        Interns see these details only after all their tasks are approved. They
-        pay, then upload a screenshot for you to check.
+        Students see these details after their final work is approved. The Rs. 500 fee is only for the completion certificate; there is no registration or participation fee. Students upload a payment screenshot for admin review.
       </p>
 
       {message && (
@@ -174,19 +163,6 @@ export default function InternshipPaymentSettings() {
                 onChange={(e) => updateField("account_number", e.target.value)}
                 className="mt-2 w-full rounded-lg border border-current/20 bg-transparent px-3 py-2.5 font-normal"
                 placeholder="Number interns send payment to"
-              />
-            </label>
-
-            <label className="block text-sm font-medium">
-              Certificate fee
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={form.certificate_fee}
-                onChange={(e) => updateField("certificate_fee", e.target.value)}
-                className="mt-2 w-full rounded-lg border border-current/20 bg-transparent px-3 py-2.5 font-normal"
-                placeholder="Amount"
               />
             </label>
           </div>

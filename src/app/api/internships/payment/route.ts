@@ -105,13 +105,7 @@ export async function POST(req: Request) {
 
     if (!kind) return fail("The screenshot must be a PNG or JPEG image.");
 
-    const { data: settings } = await db
-      .from("internship_settings")
-      .select("certificate_fee")
-      .eq("id", 1)
-      .maybeSingle();
-
-    const path = `${user.id}/payments/${enrollment.id}-${Date.now()}.${kind}`;
+const path = `${user.id}/payments/${enrollment.id}-${Date.now()}.${kind}`;
 
     const { error: uploadError } = await db.storage
       .from(BUCKET)
@@ -128,7 +122,7 @@ export async function POST(req: Request) {
     const fields = {
       certificate_name: certificateName,
       transaction_id: transactionId,
-      amount: settings?.certificate_fee ?? null,
+      amount: 500,
       screenshot_path: path,
       status: "pending",
       reject_reason: null,

@@ -551,10 +551,8 @@ export default async function StudentPanel({
                 {settings?.account_number && (
                   <p>Account / contact number: {settings.account_number}</p>
                 )}
-                {settings?.certificate_fee !== null &&
-                  settings?.certificate_fee !== undefined && (
-                    <p>Fee: {settings.certificate_fee}</p>
-                  )}
+                <p className="mt-2 font-semibold">Certificate fee: Rs. 500</p>
+                  <p className="mt-1">There is no registration or participation fee.</p>
                 {settings?.instructions && (
                   <p className="mt-2 whitespace-pre-line text-muted">
                     {settings.instructions}

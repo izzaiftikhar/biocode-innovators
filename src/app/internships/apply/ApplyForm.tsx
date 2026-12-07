@@ -94,6 +94,10 @@ export default function ApplyForm({ internshipId, email, initialName }: Props) {
         />
       </label>
 
+      <div className="rounded-xl border border-current/15 bg-surface p-4 text-sm leading-6">
+        <p className="font-semibold">Internship and certificate fee policy</p>
+        <p className="mt-2">All internships are unpaid. There is no registration or participation fee. A one-time Rs. 500 fee applies only to the completion certificate, payable after successful internship completion and approval of your final work.</p>
+      </div>
       <p className="text-sm text-muted">
         We will send a confirmation to <strong>{email}</strong> and open your
         internship panel right away.

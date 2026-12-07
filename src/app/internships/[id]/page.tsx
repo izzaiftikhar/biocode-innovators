@@ -27,7 +27,7 @@ export default async function InternshipDetail({
   const { data: internship } = await db
     .from("internships")
     .select(
-      "id, title, department, duration, mode, is_paid, stipend_details, is_open, published, description"
+      "id, title, department, duration, mode, is_open, published, description"
     )
     .eq("id", params.id)
     .maybeSingle();
@@ -62,9 +62,7 @@ export default async function InternshipDetail({
     { label: "Work arrangement", value: internship.mode || "Not specified" },
     {
       label: "Type",
-      value: internship.is_paid
-        ? `Paid${internship.stipend_details ? ` · ${internship.stipend_details}` : ""}`
-        : "Unpaid",
+      value: "Unpaid",
     },
     {
       label: "Status",
@@ -88,6 +86,10 @@ export default async function InternshipDetail({
 
           <div>
             <h2 className="text-xl font-semibold">About this internship</h2>
+            <div className="mt-5 rounded-xl border border-current/15 bg-surface p-4 text-sm leading-6">
+              <p className="font-semibold">Internship and certificate fee policy</p>
+              <p className="mt-2">All internships are unpaid. There is no registration fee or participation fee. A one-time Rs. 500 fee is charged only for the completion certificate, after you successfully complete the internship and your final work is approved.</p>
+            </div>
             {internship.description ? (
               <p className="mt-4 whitespace-pre-line break-words leading-7">
                 {internship.description}

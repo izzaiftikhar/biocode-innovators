@@ -11,8 +11,6 @@ type Internship = {
   department: string | null;
   duration: string | null;
   mode: string | null;
-  is_paid: boolean;
-  stipend_details: string | null;
   is_open: boolean;
   description: string | null;
   image_url: string | null;
@@ -30,7 +28,7 @@ export default function InternshipListings() {
       const { data, error } = await supabase
         .from("internships")
         .select(
-          "id, title, department, duration, mode, is_paid, stipend_details, is_open, description, image_url, created_at"
+          "id, title, department, duration, mode, is_open, description, image_url, created_at"
         )
         .eq("published", true)
         .order("created_at", { ascending: false });
@@ -74,7 +72,7 @@ export default function InternshipListings() {
       {internships.map((internship) => (
         <Card
           key={internship.id}
-          label={internship.is_paid ? "Paid" : "Unpaid"}
+          label="Unpaid"
           title={internship.title}
         >
           {internship.image_url && (
@@ -98,12 +96,6 @@ export default function InternshipListings() {
             <span>{internship.duration || "Duration not specified"}</span>
             <span>{internship.mode || "Mode not specified"}</span>
           </div>
-
-          {internship.is_paid && internship.stipend_details && (
-            <p className="mt-2 text-sm">
-              <strong>Stipend:</strong> {internship.stipend_details}
-            </p>
-          )}
 
           <p className="mt-2 text-sm">
             <strong>Status:</strong> {internship.is_open ? "Open" : "Closed"}

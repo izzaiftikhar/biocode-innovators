@@ -205,8 +205,8 @@ export default function AdminInternships() {
         department: form.department.trim() || null,
         duration: form.duration.trim() || null,
         mode: form.mode,
-        is_paid: form.is_paid,
-        stipend_details: form.stipend_details.trim() || null,
+        is_paid: false,
+        stipend_details: null,
         contact_email: form.contact_email.trim() || null,
         end_date: form.end_date || null,
         instructions: form.instructions.trim() || null,
@@ -566,18 +566,6 @@ export default function AdminInternships() {
 
           <div className="grid gap-5 md:grid-cols-2">
             <label className="block text-sm font-medium">
-              Stipend details
-              <input
-                value={form.stipend_details}
-                onChange={(e) =>
-                  updateField("stipend_details", e.target.value)
-                }
-                className="mt-2 w-full rounded-lg border border-current/20 bg-transparent px-3 py-2.5 font-normal"
-                placeholder="e.g. PKR 25,000 per month"
-              />
-            </label>
-
-            <label className="block text-sm font-medium">
               Internship image
               <input
                 key={imageInputKey}
@@ -631,16 +619,6 @@ export default function AdminInternships() {
           )}
 
           <div className="flex flex-col gap-4 sm:flex-row sm:gap-8">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.is_paid}
-                onChange={(e) => updateField("is_paid", e.target.checked)}
-                className="size-4"
-              />
-              This internship is paid
-            </label>
-
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
