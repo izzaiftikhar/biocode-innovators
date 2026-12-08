@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       eyebrow="Legal"
       title="Privacy Policy"
       intro="This policy explains what information BioCode Innovators collects when you use this website, why we collect it, and the choices you have."
-      updated="November 25, 2026"
+      updated="December 8, 2026"
       sections={[
         {
           heading: "Information we collect",
@@ -50,6 +50,24 @@ export default function PrivacyPage() {
           paragraphs: [
             "You can ask us to access, correct or delete the personal information we hold about you. Your name on a certificate is taken from your account, so please check it before completing a course.",
             "To make a request, email us at biocodeinnovators13@gmail.com.",
+          ],
+        },
+        {
+          heading: "Internship submissions and copyright",
+          paragraphs: [
+            "You keep the copyright to your work. We use your submissions to review your internship and issue your certificate. We will not publish your work without your written permission.",
+          ],
+        },
+        {
+          heading: "International users and data storage",
+          paragraphs: [
+            "Our database is hosted by Supabase in Tokyo, Japan, and the website is hosted by Vercel. If you use the site from another country, your information may be transferred to and processed outside your country.",
+          ],
+        },
+        {
+          heading: "What may be public",
+          paragraphs: [
+            "Anyone with a certificate verification link can view the certificate details shown on that page, including your name.",
           ],
         },
         {
