@@ -89,7 +89,7 @@ export default async function StudentJournal({
           </h1>
 
           <p className="mt-3 max-w-2xl text-base leading-7 text-white/70 sm:text-lg">
-            Short publications by students. Open any entry to read the full
+            Short publications by students; copyright remains with the respective authors. Open any entry to read the full
             paper.
           </p>
         </div>
