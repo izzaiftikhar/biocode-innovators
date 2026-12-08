@@ -86,6 +86,15 @@ export default async function InternshipDetail({
 
           <div>
             <h2 className="text-xl font-semibold">About this internship</h2>
+            {internship.description ? (
+              <p className="mt-4 whitespace-pre-line break-words leading-7">
+                {internship.description}
+              </p>
+            ) : (
+              <p className="mt-4 text-muted">
+                A full description has not been added yet.
+              </p>
+            )}
             <div className="mt-5 rounded-xl border border-current/15 bg-surface p-4 text-sm leading-6">
               <p className="font-semibold">Internship and certificate fee policy</p>
               <p className="mt-2">All internships are unpaid. There is no registration fee or participation fee. A one-time Rs. 500 fee is charged only for the completion certificate, after you successfully complete the internship and your final work is approved.</p>
@@ -100,15 +109,6 @@ export default async function InternshipDetail({
               <p className="mt-4 font-semibold">Your submissions and data</p>
               <p className="mt-2">You keep the copyright to your work. We collect your name, email, submitted files and payment details to run the internship, review your work and issue documents. Your work will not be published without your written permission.</p>
             </div>
-            {internship.description ? (
-              <p className="mt-4 whitespace-pre-line break-words leading-7">
-                {internship.description}
-              </p>
-            ) : (
-              <p className="mt-4 text-muted">
-                A full description has not been added yet.
-              </p>
-            )}
           </div>
 
           {user && enrollment ? (
