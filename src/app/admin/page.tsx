@@ -70,7 +70,7 @@ const sections = [
     label: "Opportunities",
     title: "Internships",
     description:
-      "Create internships, add tasks and instructions, upload the task PDF and the certificate and appreciation letter templates, and set certificate payment details.",
+      "Create internships, add tasks and instructions, upload the task PDF and the certificate template, and set certificate payment details.",
     href: "/admin/internships",
     cta: "Manage internships",
   },

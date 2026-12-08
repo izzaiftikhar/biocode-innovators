@@ -62,16 +62,7 @@ const FILE_SLOTS: FileSlot[] = [
     maxMb: 5,
     folder: "templates",
   },
-  {
-    kind: "appreciation_template_path",
-    label: "Appreciation letter template",
-    hint: "PNG only. The confirmed name, domain, and duration are written on it when the certificate is issued. Up to 5 MB.",
-    accept: "image/png",
-    allowed: ["image/png"],
-    maxMb: 5,
-    folder: "templates",
-  },
-];
+  ];
 
 const emptyTaskForm: TaskForm = {
   title: "",

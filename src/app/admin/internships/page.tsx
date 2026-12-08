@@ -431,7 +431,7 @@ export default function AdminInternships() {
         <p className="mt-3 max-w-2xl text-muted">
           Create opportunities, upload images, manage applications, and publish
           internship listings. Use “Tasks &amp; files” on an internship to add
-          its tasks, task PDF, and certificate and appreciation letter templates.
+          its tasks, task PDF, and certificate template.
         </p>
       </header>
 

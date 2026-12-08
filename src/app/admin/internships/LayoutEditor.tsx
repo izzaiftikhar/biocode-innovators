@@ -90,11 +90,6 @@ export default function LayoutEditor({ internshipId }: { internshipId: string })
         kind="certificate"
         sampleName={active}
       />
-      <KindEditor
-        internshipId={internshipId}
-        kind="appreciation"
-        sampleName={active}
-      />
     </section>
   );
 }
@@ -207,9 +202,7 @@ function SampleNames({
     <div className="rounded-lg border border-current/10 p-4">
       <h4 className="text-base font-semibold">Test names</h4>
       <p className="mt-1 text-sm text-muted">
-        Try different names to see how they sit on the certificate and the
-        appreciation letter. The selected name is used by both Preview buttons
-        below. This list is saved in this browser.
+        Try different names to see how they sit on the certificate. The selected name is used by the Preview button below. This list is saved in this browser.
       </p>
 
       {error && (

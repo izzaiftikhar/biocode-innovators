@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     const { data: internship } = await db
       .from("internships")
       .select(
-        "title, department, duration, certificate_template_path, certificate_layout, appreciation_template_path, appreciation_layout"
+        "title, department, duration, certificate_template_path, certificate_layout"
       )
       .eq("id", enrollment.internship_id)
       .maybeSingle();
@@ -199,64 +199,6 @@ export async function POST(req: Request) {
         dashboardUrl: `${siteUrl()}/dashboard`,
         png,
       });
-    }
-
-    // Appreciation letter: issued with the certificate. Also fills in if an
-    // earlier approval attempt failed after the certificate was created.
-    if (internship.appreciation_template_path && code) {
-      const { data: certRow } = await db
-        .from("internship_certificates")
-        .select("appreciation_path")
-        .eq("enrollment_id", enrollment.id)
-        .maybeSingle();
-
-      if (certRow && !certRow.appreciation_path) {
-        const appPath = `${enrollment.user_id}/appreciation/${code}.png`;
-
-        try {
-          const { data: appFile, error: appFileError } = await db.storage
-            .from(BUCKET)
-            .download(internship.appreciation_template_path);
-
-          if (appFileError || !appFile) throw appFileError ?? new Error("No template");
-
-          const appPng = await renderOfferLetterPng({
-            templateBytes: await appFile.arrayBuffer(),
-            layout: internship.appreciation_layout,
-            values: {
-              name: payment.certificate_name,
-              domain: internship.department || internship.title,
-              duration: internship.duration || "",
-              date: new Date().toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              }),
-              ref: code,
-            },
-          });
-
-          const { error: appUploadError } = await db.storage
-            .from(BUCKET)
-            .upload(appPath, appPng, { contentType: "image/png", upsert: true });
-
-          if (appUploadError) throw appUploadError;
-
-          const { error: appSaveError } = await db
-            .from("internship_certificates")
-            .update({ appreciation_path: appPath })
-            .eq("enrollment_id", enrollment.id);
-
-          if (appSaveError) throw appSaveError;
-        } catch (error) {
-          await db.storage.from(BUCKET).remove([appPath]);
-          console.error("Appreciation letter failed:", error);
-          return fail(
-            "The certificate was issued, but the appreciation letter could not be created. Check its template, then click approve again.",
-            500
-          );
-        }
-      }
     }
 
     await db

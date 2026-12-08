@@ -113,7 +113,7 @@ export default function ApplyForm({ internshipId, email, initialName }: Props) {
         />
         <span>
           I confirm my name is spelled correctly. It will be printed on my
-          certificate and appreciation letter and cannot be changed later.
+          certificate and cannot be changed later.
         </span>
       </label>
 

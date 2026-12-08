@@ -485,7 +485,7 @@ export default function InternshipReview({ initialView = "tasks" }: { initialVie
                     </p>
 
                     <div className="mt-2 flex flex-wrap gap-3">
-                      {(["certificate", "appreciation"] as const).map((kind) => {
+                      {(["certificate"] as const).map((kind) => {
                         const key = `${pay.id}:${kind}`;
 
                         return (
@@ -506,7 +506,7 @@ export default function InternshipReview({ initialView = "tasks" }: { initialVie
                       })}
                     </div>
 
-                    {(["certificate", "appreciation"] as const).map((kind) => {
+                    {(["certificate"] as const).map((kind) => {
                       const key = `${pay.id}:${kind}`;
                       const url = previews[key];
                       if (!url) return null;

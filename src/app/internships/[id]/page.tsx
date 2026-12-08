@@ -103,7 +103,6 @@ export default async function InternshipDetail({
               <p className="font-semibold">What you get after the internship</p>
               <ul className="mt-2 list-disc pl-5">
                 <li>A completion certificate (Rs. 500 fee, after approval)</li>
-                <li>An appreciation letter</li>
                 <li>Practical experience to help you choose your career speciality</li>
               </ul>
               <p className="mt-4 font-semibold">Your submissions and data</p>

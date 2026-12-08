@@ -408,7 +408,7 @@ export default async function StudentPanel({
         <StepCard
           n={4}
           state={certState}
-          title="Certificate & appreciation letter"
+          title="Certificate"
           text={
             certificate
               ? "Ready to download below."
@@ -571,7 +571,7 @@ export default async function StudentPanel({
         {/* 5. Certificate and appreciation letter */}
         <Stage
           n={5}
-          title="Certificate of Internship Completion & Appreciation Letter"
+          title="Certificate of Internship Completion"
           status={certificate ? "Ready" : "Locked"}
           done={Boolean(certificate)}
           open={current === 5}
@@ -588,14 +588,6 @@ export default async function StudentPanel({
                 >
                   Download certificate
                 </a>
-                {certificate.appreciation_path && (
-                  <a
-                    href={`/api/internships/certificate?enrollment=${enrollment.id}&kind=appreciation`}
-                    className="btn-outline"
-                  >
-                    Download appreciation letter
-                  </a>
-                )}
                 <Link
                   href={`/verify/${certificate.verification_code}`}
                   className="btn-outline"
@@ -606,7 +598,7 @@ export default async function StudentPanel({
             </div>
           ) : (
             <p className="text-sm text-muted">
-              Your certificate and appreciation letter appear here once your
+              Your certificate will appear here once your
               submission is approved and your payment is verified.
             </p>
           )}
