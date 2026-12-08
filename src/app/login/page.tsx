@@ -11,7 +11,8 @@ type Note = { kind: "error" | "success"; text: string } | null;
 const perks = [
   "Enrol in courses and track your progress",
   "Earn certificates with a public verification link",
-  "Apply for research, fellowship and internships",
+  "Apply for other research, fellowship and internships",
+  "Make an informed decision about your career speciality",
   "Follow updates, workshops and briefings",
 ];
 

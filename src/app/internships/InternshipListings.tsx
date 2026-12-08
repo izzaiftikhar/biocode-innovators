@@ -72,7 +72,6 @@ export default function InternshipListings() {
       {internships.map((internship) => (
         <Card
           key={internship.id}
-          label="Unpaid"
           title={internship.title}
         >
           {internship.image_url && (
